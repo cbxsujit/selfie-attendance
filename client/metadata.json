@@ -1,7 +1,8 @@
 {
   "description": "Selfie Attendance Application",
   "requestFramePermissions": [
-    "camera"
+    "camera",
+    "geolocation"
   ],
   "name": "App"
 }

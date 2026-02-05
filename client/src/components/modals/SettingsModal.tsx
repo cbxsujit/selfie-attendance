@@ -16,18 +16,19 @@ const SettingsModal = ({ isOpen, onClose, currentUrl, onSave }: Props) => {
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
   var data = JSON.parse(e.postData.contents);
   var records = data.records;
-  
+
   // Create headers if new sheet
   if (sheet.getLastRow() === 0) {
-    sheet.appendRow(["ID", "Name", "Date", "Time", "Photo URL"]);
+    sheet.appendRow(["ID", "Name", "Date", "Time", "Latitude", "Longitude", "Maps Link", "Photo URL"]);
   }
 
   records.forEach(function(r) {
-    // Basic check to avoid duplicates (optional)
-    // You can remove this loop if you want to push everything
-    sheet.appendRow([r.id, r.name, r.date, r.time, "View in App"]); 
+    var lat = r.latitude || "";
+    var lng = r.longitude || "";
+    var mapsLink = (lat && lng) ? "https://www.google.com/maps?q=" + lat + "," + lng : "";
+    sheet.appendRow([r.id, r.name, r.date, r.time, lat, lng, mapsLink, "View in App"]);
   });
-  
+
   return ContentService.createTextOutput(JSON.stringify({result: "success"}))
     .setMimeType(ContentService.MimeType.JSON);
 }`;

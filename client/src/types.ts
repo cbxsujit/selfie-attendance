@@ -4,4 +4,7 @@ export interface AttendanceRecord {
   date: string;
   time: string;
   photoData: string;
+  latitude?: number;
+  longitude?: number;
+  locationError?: string;
 }

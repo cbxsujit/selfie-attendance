@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import AdminPanel from "./components/AdminPanel";
 import SuccessTick from "./components/SuccessTick";
-import { AlertCircleIcon, CameraIcon } from "./components/icons";
+import { AlertCircleIcon, CameraIcon, MapPinIcon } from "./components/icons";
 import { saveRecord } from "./utils/storage";
 import { AttendanceRecord } from "./types";
 
@@ -17,6 +17,9 @@ const App = () => {
     const [showLoginModal, setShowLoginModal] = useState(false);
     const [loginPassword, setLoginPassword] = useState("");
     const [loginError, setLoginError] = useState("");
+    const [locationStatus, setLocationStatus] = useState<"pending" | "granted" | "denied">("pending");
+    const locationRef = useRef<{ latitude: number; longitude: number } | null>(null);
+    const locationErrorRef = useRef<string | null>(null);
 
     const startCamera = useCallback(async () => {
         setIsInitializing(true);
@@ -53,16 +56,50 @@ const App = () => {
         }
     }, []);
 
+    const fetchLocation = useCallback(() => {
+        if (!navigator.geolocation) {
+            locationErrorRef.current = "Geolocation not supported";
+            setLocationStatus("denied");
+            return;
+        }
+        setLocationStatus("pending");
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                locationRef.current = {
+                    latitude: position.coords.latitude,
+                    longitude: position.coords.longitude,
+                };
+                locationErrorRef.current = null;
+                setLocationStatus("granted");
+            },
+            (error) => {
+                locationRef.current = null;
+                let msg = "Location unavailable";
+                if (error.code === error.PERMISSION_DENIED) {
+                    msg = "Location permission denied";
+                } else if (error.code === error.POSITION_UNAVAILABLE) {
+                    msg = "Location unavailable";
+                } else if (error.code === error.TIMEOUT) {
+                    msg = "Location request timed out";
+                }
+                locationErrorRef.current = msg;
+                setLocationStatus("denied");
+            },
+            { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+        );
+    }, []);
+
     useEffect(() => {
         if (!isAdmin && !capturedImage) {
             startCamera();
+            fetchLocation();
         }
         return () => {
             if (streamRef.current) {
                 streamRef.current.getTracks().forEach((track) => track.stop());
             }
         };
-    }, [isAdmin, capturedImage, startCamera]);
+    }, [isAdmin, capturedImage, startCamera, fetchLocation]);
 
     const handleCapture = () => {
         if (!name.trim()) {
@@ -89,6 +126,13 @@ const App = () => {
                     date: now.toLocaleDateString(),
                     time: now.toLocaleTimeString(),
                     photoData: photoData,
+                    ...(locationRef.current && {
+                        latitude: locationRef.current.latitude,
+                        longitude: locationRef.current.longitude,
+                    }),
+                    ...(locationErrorRef.current && {
+                        locationError: locationErrorRef.current,
+                    }),
                 };
 
                 saveRecord(record);
@@ -237,6 +281,31 @@ const App = () => {
                                     placeholder="Enter your name"
                                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500 focus:bg-white transition-all"
                                 />
+                            </div>
+
+                            <div className="flex items-center gap-2 px-1">
+                                <MapPinIcon className={`w-4 h-4 ${
+                                    locationStatus === "granted" ? "text-green-500" :
+                                    locationStatus === "denied" ? "text-red-400" :
+                                    "text-gray-400 animate-pulse"
+                                }`} />
+                                <span className={`text-xs font-medium ${
+                                    locationStatus === "granted" ? "text-green-600" :
+                                    locationStatus === "denied" ? "text-red-400" :
+                                    "text-gray-400"
+                                }`}>
+                                    {locationStatus === "granted" && "GPS location acquired"}
+                                    {locationStatus === "denied" && (locationErrorRef.current || "Location unavailable")}
+                                    {locationStatus === "pending" && "Acquiring GPS location..."}
+                                </span>
+                                {locationStatus === "denied" && (
+                                    <button
+                                        onClick={fetchLocation}
+                                        className="text-xs text-violet-500 hover:text-violet-700 font-medium underline"
+                                    >
+                                        Retry
+                                    </button>
+                                )}
                             </div>
 
                             <button

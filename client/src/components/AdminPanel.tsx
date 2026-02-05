@@ -3,6 +3,7 @@ import { AttendanceRecord } from "../types";
 import { clearRecords, getRecords, getSheetUrl, saveSheetUrl } from "../utils/storage";
 import {
     CameraIcon,
+    MapPinIcon,
     RefreshIcon,
     SearchIcon,
     SettingsIcon,
@@ -201,6 +202,27 @@ const AdminPanel = ({ onBack }: Props) => {
                                             {record.date}
                                         </span>
                                         <span className="flex items-center gap-1">{record.time}</span>
+                                    </div>
+                                    <div className="flex items-center gap-1 mt-1.5 text-xs">
+                                        {record.latitude && record.longitude ? (
+                                            <a
+                                                href={`https://www.google.com/maps?q=${record.latitude},${record.longitude}`}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="flex items-center gap-1 text-green-600 hover:text-green-700 hover:underline"
+                                                title={`${record.latitude.toFixed(6)}, ${record.longitude.toFixed(6)}`}
+                                            >
+                                                <MapPinIcon className="w-3.5 h-3.5" />
+                                                <span className="font-medium">
+                                                    {record.latitude.toFixed(4)}, {record.longitude.toFixed(4)}
+                                                </span>
+                                            </a>
+                                        ) : (
+                                            <span className="flex items-center gap-1 text-gray-400">
+                                                <MapPinIcon className="w-3.5 h-3.5" />
+                                                <span>{record.locationError || "No location"}</span>
+                                            </span>
+                                        )}
                                     </div>
                                 </div>
                             </div>
